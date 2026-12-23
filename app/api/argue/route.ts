@@ -3,6 +3,7 @@ import { groq } from '@/lib/groq'
 import { buildSystemPrompt } from '@/lib/systemPrompt'
 import { validateInput } from '@/lib/guardrails'
 import { checkRateLimit } from '@/lib/ratelimit'
+import { createSingleReplyFilter } from '@/lib/singleReply'
 import { Turn } from '@/types/debate'
 
 // Hidden reasoning can take a while before the first word arrives
@@ -76,12 +77,13 @@ export async function POST(req: NextRequest) {
 
       // Stream response back to client
       const encoder = new TextEncoder()
+      const singleReply = createSingleReplyFilter()
       const readable = new ReadableStream({
         async start(controller) {
           try {
-            controller.enqueue(encoder.encode(first))
+            controller.enqueue(encoder.encode(singleReply(first)))
             for (let next = await chunks.next(); !next.done; next = await chunks.next()) {
-              const text = next.value.choices[0]?.delta?.content || ''
+              const text = singleReply(next.value.choices[0]?.delta?.content || '')
               if (text) {
                 controller.enqueue(encoder.encode(text))
               }
