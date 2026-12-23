@@ -71,9 +71,9 @@ This is not a chatbot. It's a thinking tool built for founders and engineers who
 │     - Streaming via ReadableStream                          │
 │                                                             │
 │  4. System Prompt (round-aware escalation)                  │
-│     - Round 1: Attack the core assumption                   │
-│     - Round 2: Attack the defense                           │
-│     - Round 3+: Target their highest confidence area        │
+│     - Private reasoning before every reply                  │
+│     - A different strategy for each of the 8 rounds         │
+│     - Round 8: strongest unanswered objection               │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -96,7 +96,9 @@ The system prompt is not an afterthought. It's the core product logic. Key desig
 - **120-word max** forces the AI to be concise and pointed
 - **No bullet points** rule prevents lazy enumeration
 - **No rhetorical questions** rule prevents weak openings
-- **Round-aware escalation** makes each response strategically different
+- **Think first:** the model privately steelmans the idea, tracks which points were answered, and picks the most likely and damaging objection
+- **Accuracy over drama:** no invented numbers, and defeated points are dropped
+- **Round-aware escalation** gives each of the 8 rounds its own strategy
 - **Paragraph prose only** creates a more human, confrontational tone
 
 ### Security Guardrails
