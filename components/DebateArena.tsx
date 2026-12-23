@@ -80,6 +80,14 @@ export default function DebateArena() {
     const currentTopic = isFirstTurn ? input.trim() : state.topic
     const currentRound = isFirstTurn ? 1 : state.round
 
+    // If the request fails, put the debate and the typed text back as they were
+    const rollback = (message: string) => {
+      setState(state)
+      setInput(input)
+      setStreamingText('')
+      setError(message)
+    }
+
     // Create user turn
     const userTurn: Turn = {
       id: generateId(),
@@ -129,24 +137,14 @@ export default function DebateArena() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}))
-        setError(errorData.error || 'Something went wrong. Try again.')
-        setState((prev) => ({ ...prev, status: 'active' }))
+        rollback(errorData.error || 'Something went wrong. Try again.')
         return
-      }
-
-      // Increment client rate limit on first round
-      if (isFirstTurn) {
-        const updated = incrementClientRateLimit()
-        if (updated.count >= 2) {
-          // Don't block yet — let this session finish
-        }
       }
 
       // Stream the response
       const reader = response.body?.getReader()
       if (!reader) {
-        setError('Failed to read response stream.')
-        setState((prev) => ({ ...prev, status: 'active' }))
+        rollback('Failed to read response stream.')
         return
       }
 
@@ -161,6 +159,16 @@ export default function DebateArena() {
         accumulated += text
         setStreamingText(accumulated)
         scrollToBottom()
+      }
+
+      if (!accumulated.trim()) {
+        rollback('Something went wrong. Try again.')
+        return
+      }
+
+      // Count the debate only once a reply has actually arrived
+      if (isFirstTurn) {
+        incrementClientRateLimit()
       }
 
       // Create devil turn from accumulated text
@@ -185,8 +193,7 @@ export default function DebateArena() {
       scrollToBottom()
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return
-      setError('Connection failed. Try again.')
-      setState((prev) => ({ ...prev, status: 'active' }))
+      rollback('Connection failed. Try again.')
     }
   }, [input, state, scrollToBottom])
 

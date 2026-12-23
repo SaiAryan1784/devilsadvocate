@@ -4,7 +4,7 @@ A structured adversarial thinking tool that stress-tests your technical decision
 
 This is not a chatbot. It's a thinking tool built for founders and engineers who need honest, adversarial feedback before committing to a decision.
 
-**Live:** [devils-advocate.vercel.app](https://devils-advocate.vercel.app)
+**Live:** [devilsadvocate-beta.vercel.app](https://devilsadvocate-beta.vercel.app)
 
 ---
 
@@ -30,11 +30,11 @@ This is not a chatbot. It's a thinking tool built for founders and engineers who
 
 | Layer | Technology | Why |
 |---|---|---|
-| **Framework** | Next.js 15 (App Router, TypeScript) | Server-side streaming, API routes, edge runtime |
+| **Framework** | Next.js 16 (App Router, TypeScript) | Server-side streaming, API routes |
 | **Styling** | Tailwind CSS v4 + Custom CSS | Design system with CSS variables, zero runtime overhead |
-| **AI Inference** | Groq API (LLaMA 3.3 70B) | Sub-second inference latency, free tier for demos |
+| **AI Inference** | Groq API (GPT-OSS 120B) | Sub-second inference latency, free tier for demos |
 | **Rate Limiting** | Upstash Redis | Serverless Redis with sliding window rate limiting |
-| **Deployment** | Vercel (Edge Runtime) | Native streaming support, zero cold starts |
+| **Deployment** | Vercel (Node.js Runtime) | Native streaming support |
 
 ---
 
@@ -55,19 +55,19 @@ This is not a chatbot. It's a thinking tool built for founders and engineers who
                        │ { topic, turns, round }
                        ▼
 ┌─────────────────────────────────────────────────────────────┐
-│  API Route (Edge Runtime)                                   │
+│  API Route (Node.js Runtime)                                │
 │                                                             │
 │  1. Input Validation (guardrails.ts)                        │
 │     - Length limits, prompt injection detection              │
 │     - Blocked pattern matching (regex)                      │
 │                                                             │
 │  2. Rate Limiting (Upstash Redis)                           │
-│     - 2 sessions/IP/day, checked on round 1 only            │
+│     - 2 debates and 20 requests per IP per day              │
 │     - Sliding window algorithm                              │
 │                                                             │
 │  3. LLM Inference (Groq)                                    │
-│     - Primary: llama-3.3-70b-versatile                      │
-│     - Fallback: llama-3.1-8b-instant (on 429)               │
+│     - Primary: openai/gpt-oss-120b                          │
+│     - Fallback: openai/gpt-oss-20b (if primary fails)       │
 │     - Streaming via ReadableStream                          │
 │                                                             │
 │  4. System Prompt (round-aware escalation)                  │
@@ -82,12 +82,12 @@ This is not a chatbot. It's a thinking tool built for founders and engineers who
 ## Key Technical Decisions
 
 ### Streaming Architecture
-Responses stream token-by-token from Groq through the Edge Runtime directly to the client via `ReadableStream`. No SSE, no WebSockets, no polling. The client reads chunks with `response.body.getReader()` and appends them to the DOM in real time. This creates the tension the product depends on: watching the devil build its argument word by word.
+Responses stream token-by-token from Groq through the API route directly to the client via `ReadableStream`. No SSE, no WebSockets, no polling. The client reads chunks with `response.body.getReader()` and appends them to the DOM in real time. This creates the tension the product depends on: watching the devil build its argument word by word.
 
 ### Two-Layer Rate Limiting
 Rate limiting runs at two layers for different reasons:
 
-- **Server (Upstash Redis):** Real enforcement. Sliding window of 2 debates per IP per 24 hours. Checked only on round 1 to avoid burning Redis commands mid-debate.
+- **Server (Upstash Redis):** Real enforcement. Sliding windows of 2 debates and 20 requests per IP per 24 hours. If Redis is unreachable, requests are allowed and the error is logged.
 - **Client (localStorage):** Pure UX. Prevents the round-trip latency of hitting the server just to get a 429. If the client knows you're blocked, it shows the gate immediately.
 
 ### Prompt Engineering as Product
@@ -191,7 +191,7 @@ npm run lint       # ESLint check
 
 ## Deployment
 
-Deployed on Vercel with Edge Runtime for native streaming support.
+Deployed on Vercel using the Node.js runtime.
 
 ```bash
 vercel deploy
